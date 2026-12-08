@@ -88,7 +88,7 @@ pub async fn fetch_attempts(
     let rows = sqlx::query(
         "SELECT attempt_id, job_id, attempt_number, worker_id, target_host, target_port, tls_mode,
                 outcome, smtp_reply_code, error_detail, started_at, finished_at
-         FROM delivery_attempts WHERE job_id = ? ORDER BY attempt_number ASC",
+         FROM delivery_attempts WHERE job_id = ? ORDER BY started_at ASC, attempt_number ASC, attempt_id ASC",
     )
     .bind(job_id)
     .fetch_all(pool)
@@ -123,7 +123,7 @@ pub async fn fetch_latest_transcript(
          FROM smtp_transcripts t
          INNER JOIN delivery_attempts a ON t.attempt_id = a.attempt_id
          WHERE a.job_id = ?
-         ORDER BY a.attempt_number ASC, t.sequence_no ASC",
+         ORDER BY a.started_at ASC, a.attempt_id ASC, t.sequence_no ASC",
     )
     .bind(job_id)
     .fetch_all(pool)

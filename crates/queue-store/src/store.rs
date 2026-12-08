@@ -508,4 +508,94 @@ mod tests {
         let job_after = store.get_job(&claimed.job_id).await.unwrap();
         assert_eq!(job_after.status, JobStatus::RetryScheduled);
     }
+
+    #[tokio::test]
+    async fn manual_retry_preserves_grouped_transcript_order() {
+        use common::TranscriptDirection;
+
+        let store = SqliteQueueStore::connect("sqlite::memory:").await.unwrap();
+        let job = store
+            .enqueue(&sample_composed(), "smtp.gmail.com", 587, TlsMode::StartTls, 3)
+            .await
+            .unwrap();
+
+        let t1 = Utc::now();
+        let attempt_1 = DeliveryAttempt {
+            attempt_id: "attempt-1".into(),
+            job_id: job.job_id.clone(),
+            attempt_number: 1,
+            worker_id: "worker-1".into(),
+            target_host: "smtp.gmail.com".into(),
+            target_port: 587,
+            tls_mode: "STARTTLS".into(),
+            outcome: "PERMANENT_ERROR".into(),
+            smtp_reply_code: Some(535),
+            error_detail: Some("BadCredentials".into()),
+            started_at: t1,
+            finished_at: t1,
+        };
+        let transcript_1 = vec![
+            TranscriptEntry {
+                sequence_no: 1,
+                direction: TranscriptDirection::Client,
+                content: "A1-L1".into(),
+                timestamp: t1,
+            },
+            TranscriptEntry {
+                sequence_no: 2,
+                direction: TranscriptDirection::Server,
+                content: "A1-L2".into(),
+                timestamp: t1,
+            },
+        ];
+        store
+            .record_dead_letter(&job.job_id, &attempt_1, &transcript_1, "535")
+            .await
+            .unwrap();
+
+        // Manual retry resets attempt_count to 0 so the next attempt also has attempt_number = 1.
+        store.manual_retry(&job.job_id).await.unwrap();
+        let t2 = t1 + chrono::Duration::seconds(5);
+        let attempt_2 = DeliveryAttempt {
+            attempt_id: "attempt-2".into(),
+            job_id: job.job_id.clone(),
+            attempt_number: 1,
+            worker_id: "worker-1".into(),
+            target_host: "smtp.gmail.com".into(),
+            target_port: 587,
+            tls_mode: "STARTTLS".into(),
+            outcome: "DELIVERED".into(),
+            smtp_reply_code: Some(250),
+            error_detail: None,
+            started_at: t2,
+            finished_at: t2,
+        };
+        let transcript_2 = vec![
+            TranscriptEntry {
+                sequence_no: 1,
+                direction: TranscriptDirection::Client,
+                content: "A2-L1".into(),
+                timestamp: t2,
+            },
+            TranscriptEntry {
+                sequence_no: 2,
+                direction: TranscriptDirection::Server,
+                content: "A2-L2".into(),
+                timestamp: t2,
+            },
+        ];
+        store
+            .record_success(&job.job_id, &attempt_2, &transcript_2, &["rcpt@example.com".into()])
+            .await
+            .unwrap();
+
+        let lines: Vec<String> = store
+            .get_job_transcript(&job.job_id)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|e| e.content)
+            .collect();
+        assert_eq!(lines, vec!["A1-L1", "A1-L2", "A2-L1", "A2-L2"]);
+    }
 }
