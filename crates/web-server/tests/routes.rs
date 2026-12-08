@@ -355,9 +355,14 @@ async fn multipart_submission_with_attachment_is_queued() {
 
     assert_eq!(status, StatusCode::SEE_OTHER, "{}", body_text(&body));
     let location = header_str(&headers, header::LOCATION);
-    assert!(location.starts_with("/jobs/"), "{location}");
+    let job_id = location
+        .strip_prefix("/jobs/")
+        .unwrap_or_else(|| panic!("unexpected redirect target: {location}"));
+    assert!(!job_id.is_empty(), "{location}");
 
-    let (status, _, body) = send(&app, get(&location)).await;
+    // The redirect points at the HTML inspector; the composed message is exposed by
+    // the JSON API, so fetch that with the id taken from the redirect.
+    let (status, _, body) = send(&app, get(&format!("/api/jobs/{job_id}"))).await;
     assert_eq!(status, StatusCode::OK);
     let job: Value = serde_json::from_slice(&body).expect("job json");
     assert_eq!(job["target_host"], "127.0.0.1");
