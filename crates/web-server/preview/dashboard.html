@@ -1,0 +1,232 @@
+<!-- Static preview of templates/dashboard.html rendered with sample data. The live page is produced by crates/web-server (Askama); this file is not used at runtime. -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Mail queue · Distributed SMTP Client</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <h1>Distributed SMTP Client</h1>
+            <p>RFC 5321 socket engine · Gmail MSA</p>
+        </div>
+        <div class="topbar-actions">
+            <span class="live"><span class="dot text-success" aria-hidden="true"></span>Updates every 5 s</span>
+            <a class="btn" href="/">Refresh</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <p class="flash" role="note">Static preview · sample data · the API is not running on this page.</p>
+
+        <p id="flash" class="flash" role="status" aria-live="polite" hidden></p>
+
+        <section class="metrics" id="metrics" aria-label="Queue metrics">
+            <div class="metric">
+                <span class="metric-label">Total jobs</span>
+                <span class="metric-value">12</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label"><span class="dot text-info" aria-hidden="true"></span>Queued</span>
+                <span class="metric-value">3</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label"><span class="dot text-warning" aria-hidden="true"></span>Claimed</span>
+                <span class="metric-value">1</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label"><span class="dot text-success" aria-hidden="true"></span>Delivered</span>
+                <span class="metric-value">6</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label"><span class="dot text-warning" aria-hidden="true"></span>Retry scheduled</span>
+                <span class="metric-value">1</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label"><span class="dot text-danger" aria-hidden="true"></span>Dead letter</span>
+                <span class="metric-value">1</span>
+            </div>
+        </section>
+
+        <div class="grid">
+            <section class="panel" aria-labelledby="compose-title">
+                <div class="panel-head">
+                    <h2 id="compose-title">Compose</h2>
+                    <span class="panel-note">Validated and queued, not sent yet</span>
+                </div>
+                <div class="panel-body">
+                    <form action="/api/emails/form" method="post" enctype="multipart/form-data" class="form">
+                        <div class="form-row">
+                            <div class="field">
+                                <label for="from">From <span class="hint">Envelope &amp; header</span></label>
+                                <input id="from" class="input" type="email" name="from" value="me@gmail.com" placeholder="your-email@gmail.com" required />
+                            </div>
+                            <div class="field">
+                                <label for="preset">SMTP preset</label>
+                                <select id="preset" class="select">
+                                    <option value="custom">Current default</option>
+                                    <option value="gmail587">Gmail · STARTTLS · 587</option>
+                                    <option value="gmail465">Gmail · implicit TLS · 465</option>
+                                    <option value="mock2525">Local mock · PLAIN · 2525</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row form-row-target">
+                            <div class="field">
+                                <label for="target_host">Host</label>
+                                <input id="target_host" class="input" type="text" name="target_host" value="smtp.gmail.com" required />
+                            </div>
+                            <div class="field">
+                                <label for="target_port">Port</label>
+                                <input id="target_port" class="input" type="number" name="target_port" value="587" required />
+                            </div>
+                            <div class="field">
+                                <label for="tls_mode">TLS</label>
+                                <select id="tls_mode" class="select" name="tls_mode">
+                                    <option value="STARTTLS" selected>STARTTLS</option>
+                                    <option value="IMPLICIT_TLS" >Implicit</option>
+                                    <option value="PLAIN" >Plain</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label for="to">To</label>
+                            <input id="to" class="input" type="text" name="to" placeholder="recipient@example.com, team@example.com" required />
+                        </div>
+
+                        <div class="form-row">
+                            <div class="field">
+                                <label for="cc">Cc <span class="hint">Optional</span></label>
+                                <input id="cc" class="input" type="text" name="cc" placeholder="cc@example.com" />
+                            </div>
+                            <div class="field">
+                                <label for="bcc">Bcc <span class="hint">RFC 5321 §7.2</span></label>
+                                <input id="bcc" class="input" type="text" name="bcc" placeholder="bcc@example.com" />
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label for="subject">Subject <span class="hint">UTF-8 · RFC 2047</span></label>
+                            <input id="subject" class="input" type="text" name="subject" placeholder="Báo cáo đồ án Distributed Systems" required />
+                        </div>
+
+                        <div class="field">
+                            <label for="text_body">Plain text</label>
+                            <textarea id="text_body" class="textarea" name="text_body" rows="4" placeholder="Hello from our raw Rust TCP/TLS Socket SMTP client!" required></textarea>
+                        </div>
+
+                        <div class="field">
+                            <label for="html_body">HTML <span class="hint">Optional · multipart/alternative</span></label>
+                            <textarea id="html_body" class="textarea" name="html_body" rows="3" placeholder="<h2>Hello!</h2><p>Sent via RFC 5321 Socket Client.</p>"></textarea>
+                        </div>
+
+                        <div class="field">
+                            <label for="attachment">Attachment <span class="hint">Optional · Base64</span></label>
+                            <input id="attachment" class="input" type="file" name="attachment" />
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-block">Queue email</button>
+                        </div>
+                        <p class="form-note">Accepted with 202 and delivered by a worker node.</p>
+                    </form>
+                </div>
+            </section>
+
+            <section class="panel" id="queue-panel" aria-labelledby="queue-title">
+                <div class="panel-head">
+                    <h2 id="queue-title">Queue</h2>
+                    <span class="panel-note">3 of latest 30</span>
+                </div>
+                
+                    <div class="table-wrap">
+                        <table class="table">
+                            <caption class="sr-only">Latest mail jobs with status, subject, target, attempts and actions</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col" class="col-status">Status</th>
+                                    <th scope="col">Subject &amp; target</th>
+                                    <th scope="col" class="col-attempts num">Attempts</th>
+                                    <th scope="col" class="col-actions">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                
+                                <tr>
+                                    <td>
+                                        <span class="status status-DELIVERED"><span class="dot" aria-hidden="true"></span>DELIVERED</span>
+                                    </td>
+                                    <td>
+                                        <div class="cell-title" title="Báo cáo đồ án Distributed Systems">Báo cáo đồ án Distributed Systems</div>
+                                        <div class="cell-sub"><span class="mono">smtp.gmail.com:587</span> · STARTTLS</div>
+                                        
+                                    </td>
+                                    <td class="num">1<span class="sep">/</span>5</td>
+                                    <td>
+                                        <div class="cell-actions">
+                                            <a class="link" href="/jobs/8f2c1a94-dashboard-demo">Inspect</a>
+                                            
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>
+                                        <span class="status status-QUEUED"><span class="dot" aria-hidden="true"></span>QUEUED</span>
+                                    </td>
+                                    <td>
+                                        <div class="cell-title" title="Weekly status">Weekly status</div>
+                                        <div class="cell-sub"><span class="mono">127.0.0.1:2525</span> · PLAIN</div>
+                                        
+                                    </td>
+                                    <td class="num">0<span class="sep">/</span>5</td>
+                                    <td>
+                                        <div class="cell-actions">
+                                            <a class="link" href="/jobs/1c7e55b0-dashboard-demo">Inspect</a>
+                                            
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr>
+                                    <td>
+                                        <span class="status status-DEAD_LETTER"><span class="dot" aria-hidden="true"></span>DEAD_LETTER</span>
+                                    </td>
+                                    <td>
+                                        <div class="cell-title" title="Invoice #42">Invoice #42</div>
+                                        <div class="cell-sub"><span class="mono">smtp.gmail.com:465</span> · IMPLICIT_TLS</div>
+                                        
+                                            <div class="cell-error" title="Permanent SMTP error (550): 5.1.1 recipient address rejected">Permanent SMTP error (550): 5.1.1 recipient address rejected</div>
+                                        
+                                    </td>
+                                    <td class="num">5<span class="sep">/</span>5</td>
+                                    <td>
+                                        <div class="cell-actions">
+                                            <a class="link" href="/jobs/42aa90cd-dashboard-demo">Inspect</a>
+                                            
+                                                <button class="btn" type="button" data-retry-job="42aa90cd-dashboard-demo">Retry</button>
+                                            
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                            </tbody>
+                        </table>
+                    </div>
+                
+            </section>
+        </div>
+
+        <p class="footer">Durable queue on SQLite WAL · delivery runs in worker nodes · credentials never leave the worker</p>
+    </main>
+
+    
+</body>
+</html>
