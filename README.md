@@ -74,13 +74,28 @@ cp .env.example .env
 cargo test --workspace
 ```
 
-### 3. Run the Distributed System (Multi-Process)
-Open separate terminals to launch each node:
+### 3. Run with Docker
+The compose file builds one image and runs the dashboard/API, a worker and a mock SMTP server against a shared SQLite volume:
+```bash
+docker compose up --build
+```
+- Web UI & Submission API: `http://127.0.0.1:8080`
+- Mock SMTP server: `127.0.0.1:2525`
+
+Without a `.env` file the stack delivers to the bundled mock server. Copy `.env.example` to `.env` and fill in a real Gmail App Password to deliver through `smtp.gmail.com` instead; the `SMTP_*` values in `.env` are passed to the containers.
+
+Reset the queue and transcripts with:
+```bash
+docker compose down -v
+```
+
+### 4. Run Without Docker (Optional)
+Open separate terminals to launch each node against the same SQLite file:
 ```bash
 # Terminal 1: Web UI Dashboard & Submission API (http://127.0.0.1:8080)
 cargo run -p web-server
 
-# Terminal 2: Worker Node #1 
+# Terminal 2: Worker Node #1
 cargo run -p worker
 
 # Terminal 3 (optional): Local Fault-Injecting Mock SMTP Server (127.0.0.1:2525)
