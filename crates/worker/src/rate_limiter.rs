@@ -18,10 +18,10 @@ impl TokenBucketRateLimiter {
     pub fn new(requests_per_minute: u32) -> Self {
         let rpm = requests_per_minute.max(1) as f64;
         Self {
-            capacity: rpm.min(10.0).max(1.0),
+            capacity: rpm.clamp(1.0, 10.0),
             refill_per_sec: rpm / 60.0,
             state: Mutex::new(BucketState {
-                tokens: rpm.min(10.0).max(1.0),
+                tokens: rpm.clamp(1.0, 10.0),
                 last_refill: Instant::now(),
             }),
         }
