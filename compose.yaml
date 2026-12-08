@@ -1,0 +1,52 @@
+x-app: &app
+  build:
+    context: .
+  image: smtp-client:local
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+
+x-smtp-env: &smtp-env
+  DATABASE_URL: sqlite:///data/smtp_client.db?mode=rwc
+  SMTP_HOST: ${SMTP_HOST:-mock}
+  SMTP_PORT: ${SMTP_PORT:-2525}
+  SMTP_TLS_MODE: ${SMTP_TLS_MODE:-PLAIN}
+  SMTP_AUTH_METHOD: ${SMTP_AUTH_METHOD:-NONE}
+
+services:
+  web:
+    <<: *app
+    command: ["/app/web-server"]
+    environment:
+      <<: *smtp-env
+      WEB_BIND_ADDR: 0.0.0.0:8080
+      # The API has no accounts, so it stays reachable only through the
+      # loopback port mapping below; the container itself must bind 0.0.0.0.
+      WEB_ALLOW_PUBLIC_BIND: "1"
+      # The bundled mock server is a container hostname rather than a loopback
+      # address, so cleartext delivery to it needs the lab override.
+      WEB_ALLOW_TARGET_OVERRIDE: "1"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    volumes:
+      - smtp-data:/data
+
+  worker:
+    <<: *app
+    command: ["/app/worker"]
+    environment:
+      <<: *smtp-env
+    volumes:
+      - smtp-data:/data
+
+  mock:
+    <<: *app
+    command: ["/app/mock-smtp"]
+    environment:
+      MOCK_SMTP_BIND_ADDR: 0.0.0.0:2525
+    ports:
+      - "127.0.0.1:${MOCK_SMTP_PORT:-2525}:2525"
+
+volumes:
+  smtp-data:

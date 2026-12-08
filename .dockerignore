@@ -1,0 +1,18 @@
+target/
+.git/
+.gitignore
+.github/
+.note.ai/
+.idea/
+.vscode/
+
+# Secrets and runtime data stay out of the build context.
+.env
+.env.*
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Documentation is not needed to compile.
+*.md
