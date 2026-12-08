@@ -27,6 +27,9 @@ use crate::dot_stuffing::dot_stuff_payload;
 const DATA_CHUNK_SIZE: usize = 16 * 1024;
 
 /// Either the plaintext or the TLS session, erased behind one I/O surface.
+// The TLS variant is much larger, but exactly one instance exists per
+// connection, so an extra allocation and indirection buys nothing here.
+#[allow(clippy::large_enum_variant)]
 enum StreamState {
     Plain(BufReader<TcpStream>),
     Tls(BufReader<TlsStream<TcpStream>>),
@@ -144,6 +147,10 @@ impl TcpSmtpTransport {
         let mut root_store = RootCertStore::empty();
         root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
 
+        // `ring` keeps the build free of aws-lc-rs toolchain requirements. The
+        // deprecation only flags the missing post-quantum key exchange, which
+        // SMTP submission does not require.
+        #[allow(deprecated)]
         let provider = Arc::new(rustls::crypto::ring::default_provider());
         let config = ClientConfig::builder_with_provider(provider)
             .with_safe_default_protocol_versions()

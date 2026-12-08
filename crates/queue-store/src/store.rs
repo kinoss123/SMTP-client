@@ -4,8 +4,8 @@ use std::time::Duration;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use common::{
-    ComposedEmail, DeliveryAttempt, JobStatus, MailJob, QueueError, QueueMetrics, QueueStore,
-    TlsMode, TranscriptEntry,
+    ComposedEmail, DeliveryAttempt, MailJob, QueueError, QueueMetrics, QueueStore, TlsMode,
+    TranscriptEntry,
 };
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use sqlx::{Row, SqlitePool};
@@ -447,7 +447,7 @@ impl QueueStore for SqliteQueueStore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use common::{RecipientInput, RecipientType};
+    use common::{JobStatus, RecipientInput, RecipientType};
 
     fn sample_composed() -> ComposedEmail {
         ComposedEmail {
