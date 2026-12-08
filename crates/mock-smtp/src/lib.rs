@@ -200,13 +200,15 @@ mod tests {
         let composed = Rfc5322Composer::new().compose(&req).unwrap();
         let rcpts: Vec<String> = composed.recipients.iter().map(|r| r.address.clone()).collect();
 
-        let mut cfg = SmtpConfig::default();
-        cfg.host = "127.0.0.1".into();
-        cfg.port = port;
-        cfg.tls_mode = TlsMode::Plain;
-        cfg.auth_method = AuthMethod::Plain;
-        cfg.username = "student@gmail.com".into();
-        cfg.password = "super-secret-app-password".into();
+        let cfg = SmtpConfig {
+            host: "127.0.0.1".into(),
+            port,
+            tls_mode: TlsMode::Plain,
+            auth_method: AuthMethod::Plain,
+            username: "student@gmail.com".into(),
+            password: "super-secret-app-password".into(),
+            ..SmtpConfig::default()
+        };
 
         let res = SocketSmtpClient::new()
             .deliver(&cfg, &composed.envelope_from, &rcpts, &composed.raw_payload)
