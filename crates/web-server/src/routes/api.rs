@@ -63,7 +63,7 @@ pub async fn submit_email_multipart(
 ) -> Response {
     match collect_multipart(&state, multipart).await {
         Ok(job) => Redirect::to(&format!("/jobs/{}", job.job_id)).into_response(),
-        Err((status, message)) => (status, message).into_response(),
+        Err((status, message)) => crate::text_response(status, message),
     }
 }
 

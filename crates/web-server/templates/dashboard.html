@@ -1,148 +1,182 @@
+{# Askama template rendered by crates/web-server. Opening this file directly shows template syntax instead of values; see preview/ for rendered snapshots. #}
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Distributed Socket SMTP Client (Rust)</title>
+    <meta name="color-scheme" content="dark" />
+    <title>Mail queue · Distributed SMTP Client</title>
     <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
     <header class="topbar">
-        <div>
-            <h1>Distributed Socket-Based SMTP Client</h1>
-            <p class="subtitle">RFC 5321 Raw TCP/TLS Socket Engine &bull; Gmail MSA &bull; 100% Rust</p>
+        <div class="brand">
+            <h1>Distributed SMTP Client</h1>
+            <p>RFC 5321 socket engine · Gmail MSA</p>
         </div>
-        <a class="btn btn-secondary" href="/">Refresh Dashboard</a>
+        <div class="topbar-actions">
+            <span class="live"><span class="dot text-success" aria-hidden="true"></span>Updates every 5 s</span>
+            <a class="btn" href="/">Refresh</a>
+        </div>
     </header>
 
     <main class="container">
-        <p id="flash" class="flash" hidden></p>
-        <section class="metrics-grid" id="metrics">
-            <div class="metric-card">
-                <span class="metric-label">Total Jobs</span>
+        <p id="flash" class="flash" role="status" aria-live="polite" hidden></p>
+
+        <section class="metrics" id="metrics" aria-label="Queue metrics">
+            <div class="metric">
+                <span class="metric-label">Total jobs</span>
                 <span class="metric-value">{{ metrics.total }}</span>
             </div>
-            <div class="metric-card accent-blue">
-                <span class="metric-label">Queued</span>
+            <div class="metric">
+                <span class="metric-label"><span class="dot text-info" aria-hidden="true"></span>Queued</span>
                 <span class="metric-value">{{ metrics.queued }}</span>
             </div>
-            <div class="metric-card accent-amber">
-                <span class="metric-label">Claimed / Sending</span>
+            <div class="metric">
+                <span class="metric-label"><span class="dot text-warning" aria-hidden="true"></span>Claimed</span>
                 <span class="metric-value">{{ metrics.claimed }}</span>
             </div>
-            <div class="metric-card accent-green">
-                <span class="metric-label">Delivered (250 OK)</span>
+            <div class="metric">
+                <span class="metric-label"><span class="dot text-success" aria-hidden="true"></span>Delivered</span>
                 <span class="metric-value">{{ metrics.delivered }}</span>
             </div>
-            <div class="metric-card accent-orange">
-                <span class="metric-label">Retry Scheduled</span>
+            <div class="metric">
+                <span class="metric-label"><span class="dot text-warning" aria-hidden="true"></span>Retry scheduled</span>
                 <span class="metric-value">{{ metrics.retry_scheduled }}</span>
             </div>
-            <div class="metric-card accent-red">
-                <span class="metric-label">Dead-Letter Queue</span>
+            <div class="metric">
+                <span class="metric-label"><span class="dot text-danger" aria-hidden="true"></span>Dead letter</span>
                 <span class="metric-value">{{ metrics.dead_letter }}</span>
             </div>
         </section>
 
-        <div class="split-layout">
-            <section class="panel">
-                <h2>Compose &amp; Enqueue Email</h2>
-                <form action="/api/emails/form" method="post" enctype="multipart/form-data" class="form-stack">
-                    <div class="form-row">
-                        <label>From (Envelope &amp; Header)
-                            <input type="email" name="from" value="{{ default_from }}" placeholder="your-email@gmail.com" required />
-                        </label>
-                        <label>SMTP Preset
-                            <select id="preset" onchange="applyPreset(this.value)">
-                                <option value="custom">Current Default ({{ default_host }}:{{ default_port }})</option>
-                                <option value="gmail587">Gmail STARTTLS (smtp.gmail.com:587)</option>
-                                <option value="gmail465">Gmail Implicit TLS (smtp.gmail.com:465)</option>
-                                <option value="mock2525">Local Mock SMTP (127.0.0.1:2525 PLAIN)</option>
-                            </select>
-                        </label>
-                    </div>
+        <div class="grid">
+            <section class="panel" aria-labelledby="compose-title">
+                <div class="panel-head">
+                    <h2 id="compose-title">Compose</h2>
+                    <span class="panel-note">Validated and queued, not sent yet</span>
+                </div>
+                <div class="panel-body">
+                    <form action="/api/emails/form" method="post" enctype="multipart/form-data" class="form">
+                        <div class="form-row">
+                            <div class="field">
+                                <label for="from">From <span class="hint">Envelope &amp; header</span></label>
+                                <input id="from" class="input" type="email" name="from" value="{{ default_from }}" placeholder="your-email@gmail.com" required />
+                            </div>
+                            <div class="field">
+                                <label for="preset">SMTP preset</label>
+                                <select id="preset" class="select">
+                                    <option value="custom">Current default</option>
+                                    <option value="gmail587">Gmail · STARTTLS · 587</option>
+                                    <option value="gmail465">Gmail · implicit TLS · 465</option>
+                                    <option value="mock2525">Local mock · PLAIN · 2525</option>
+                                </select>
+                            </div>
+                        </div>
 
-                    <div class="form-row-3">
-                        <label>Target Host
-                            <input type="text" id="target_host" name="target_host" value="{{ default_host }}" required />
-                        </label>
-                        <label>Port
-                            <input type="number" id="target_port" name="target_port" value="{{ default_port }}" required />
-                        </label>
-                        <label>TLS Mode
-                            <select id="tls_mode" name="tls_mode">
-                                <option value="STARTTLS" {% if default_tls_mode == "STARTTLS" %}selected{% endif %}>STARTTLS (587)</option>
-                                <option value="IMPLICIT_TLS" {% if default_tls_mode == "IMPLICIT_TLS" %}selected{% endif %}>IMPLICIT_TLS (465)</option>
-                                <option value="PLAIN" {% if default_tls_mode == "PLAIN" %}selected{% endif %}>PLAIN (Mock Only)</option>
-                            </select>
-                        </label>
-                    </div>
+                        <div class="form-row form-row-target">
+                            <div class="field">
+                                <label for="target_host">Host</label>
+                                <input id="target_host" class="input" type="text" name="target_host" value="{{ default_host }}" required />
+                            </div>
+                            <div class="field">
+                                <label for="target_port">Port</label>
+                                <input id="target_port" class="input" type="number" name="target_port" value="{{ default_port }}" required />
+                            </div>
+                            <div class="field">
+                                <label for="tls_mode">TLS</label>
+                                <select id="tls_mode" class="select" name="tls_mode">
+                                    <option value="STARTTLS" {% if default_tls_mode == "STARTTLS" %}selected{% endif %}>STARTTLS</option>
+                                    <option value="IMPLICIT_TLS" {% if default_tls_mode == "IMPLICIT_TLS" %}selected{% endif %}>Implicit</option>
+                                    <option value="PLAIN" {% if default_tls_mode == "PLAIN" %}selected{% endif %}>Plain</option>
+                                </select>
+                            </div>
+                        </div>
 
-                    <label>To (comma-separated)
-                        <input type="text" name="to" placeholder="recipient@example.com, team@example.com" required />
-                    </label>
+                        <div class="field">
+                            <label for="to">To</label>
+                            <input id="to" class="input" type="text" name="to" placeholder="recipient@example.com, team@example.com" required />
+                        </div>
 
-                    <div class="form-row">
-                        <label>Cc (optional)
-                            <input type="text" name="cc" placeholder="cc@example.com" />
-                        </label>
-                        <label>Bcc (hidden from headers per RFC 5321 §7.2)
-                            <input type="text" name="bcc" placeholder="bcc@example.com" />
-                        </label>
-                    </div>
+                        <div class="form-row">
+                            <div class="field">
+                                <label for="cc">Cc <span class="hint">Optional</span></label>
+                                <input id="cc" class="input" type="text" name="cc" placeholder="cc@example.com" />
+                            </div>
+                            <div class="field">
+                                <label for="bcc">Bcc <span class="hint">RFC 5321 §7.2</span></label>
+                                <input id="bcc" class="input" type="text" name="bcc" placeholder="bcc@example.com" />
+                            </div>
+                        </div>
 
-                    <label>Subject (UTF-8 Vietnamese supported via RFC 2047)
-                        <input type="text" name="subject" placeholder="Báo cáo đồ án Distributed Systems" required />
-                    </label>
+                        <div class="field">
+                            <label for="subject">Subject <span class="hint">UTF-8 · RFC 2047</span></label>
+                            <input id="subject" class="input" type="text" name="subject" placeholder="Báo cáo đồ án Distributed Systems" required />
+                        </div>
 
-                    <label>Plain Text Body
-                        <textarea name="text_body" rows="4" placeholder="Hello from our raw Rust TCP/TLS Socket SMTP client!" required></textarea>
-                    </label>
+                        <div class="field">
+                            <label for="text_body">Plain text</label>
+                            <textarea id="text_body" class="textarea" name="text_body" rows="4" placeholder="Hello from our raw Rust TCP/TLS Socket SMTP client!" required></textarea>
+                        </div>
 
-                    <label>HTML Body (optional - sends multipart/alternative)
-                        <textarea name="html_body" rows="3" placeholder="<h2>Hello!</h2><p>Sent via RFC 5321 Socket Client.</p>"></textarea>
-                    </label>
+                        <div class="field">
+                            <label for="html_body">HTML <span class="hint">Optional · multipart/alternative</span></label>
+                            <textarea id="html_body" class="textarea" name="html_body" rows="3" placeholder="<h2>Hello!</h2><p>Sent via RFC 5321 Socket Client.</p>"></textarea>
+                        </div>
 
-                    <label>Attachment (optional - Base64 MIME)
-                        <input type="file" name="attachment" />
-                    </label>
+                        <div class="field">
+                            <label for="attachment">Attachment <span class="hint">Optional · Base64</span></label>
+                            <input id="attachment" class="input" type="file" name="attachment" />
+                        </div>
 
-                    <button type="submit" class="btn btn-primary">Enqueue Email Job (202 Accepted)</button>
-                </form>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-block">Queue email</button>
+                        </div>
+                        <p class="form-note">Accepted with 202 and delivered by a worker node.</p>
+                    </form>
+                </div>
             </section>
 
-            <section class="panel" id="queue-panel">
-                <h2>Distributed Mail Queue</h2>
+            <section class="panel" id="queue-panel" aria-labelledby="queue-title">
+                <div class="panel-head">
+                    <h2 id="queue-title">Queue</h2>
+                    <span class="panel-note">{{ jobs.len() }} of latest 30</span>
+                </div>
                 {% if jobs.is_empty() %}
-                    <p class="empty-state">No jobs in queue yet. Compose an email on the left to test the distributed worker pipeline.</p>
+                    <p class="empty">No jobs yet. Compose a message to queue the first one.</p>
                 {% else %}
                     <div class="table-wrap">
-                        <table>
+                        <table class="table">
+                            <caption class="sr-only">Latest mail jobs with status, subject, target, attempts and actions</caption>
                             <thead>
                                 <tr>
-                                    <th>Status</th>
-                                    <th>Subject / Target</th>
-                                    <th>Attempts</th>
-                                    <th>Actions</th>
+                                    <th scope="col" class="col-status">Status</th>
+                                    <th scope="col">Subject &amp; target</th>
+                                    <th scope="col" class="col-attempts num">Attempts</th>
+                                    <th scope="col" class="col-actions">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {% for job in jobs %}
                                 <tr>
-                                    <td><span class="badge badge-{{ job.status.as_str() }}">{{ job.status.as_str() }}</span></td>
                                     <td>
-                                        <div class="job-title">{{ job.subject }}</div>
-                                        <div class="job-meta">{{ job.target_host }}:{{ job.target_port }} ({{ job.tls_mode.as_str() }})</div>
+                                        <span class="status status-{{ job.status.as_str() }}"><span class="dot" aria-hidden="true"></span>{{ job.status.as_str() }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="cell-title" title="{{ job.subject }}">{{ job.subject }}</div>
+                                        <div class="cell-sub"><span class="mono">{{ job.target_host }}:{{ job.target_port }}</span> · {{ job.tls_mode.as_str() }}</div>
                                         {% if let Some(err) = job.last_error %}
-                                            <div class="job-err">{{ err }}</div>
+                                            <div class="cell-error" title="{{ err }}">{{ err }}</div>
                                         {% endif %}
                                     </td>
-                                    <td>{{ job.attempt_count }} / {{ job.max_attempts }}</td>
-                                    <td class="actions-cell">
-                                        <a class="btn btn-small" href="/jobs/{{ job.job_id }}">Inspect C:/S:</a>
-                                        {% if job.status.as_str() == "DEAD_LETTER" %}
-                                            <button class="btn btn-small btn-warn" type="button" data-retry-job="{{ job.job_id }}">Retry</button>
-                                        {% endif %}
+                                    <td class="num">{{ job.attempt_count }}<span class="sep">/</span>{{ job.max_attempts }}</td>
+                                    <td>
+                                        <div class="cell-actions">
+                                            <a class="link" href="/jobs/{{ job.job_id }}">Inspect</a>
+                                            {% if job.status.as_str() == "DEAD_LETTER" %}
+                                                <button class="btn" type="button" data-retry-job="{{ job.job_id }}">Retry</button>
+                                            {% endif %}
+                                        </div>
                                     </td>
                                 </tr>
                                 {% endfor %}
@@ -152,21 +186,25 @@
                 {% endif %}
             </section>
         </div>
+
+        <p class="footer">Durable queue on SQLite WAL · delivery runs in worker nodes · credentials never leave the worker</p>
     </main>
 
     <script>
-        function applyPreset(val) {
+        const preset = document.getElementById('preset');
+
+        preset.addEventListener('change', () => {
             const host = document.getElementById('target_host');
             const port = document.getElementById('target_port');
             const tls = document.getElementById('tls_mode');
-            if (val === 'gmail587') {
+            if (preset.value === 'gmail587') {
                 host.value = 'smtp.gmail.com'; port.value = '587'; tls.value = 'STARTTLS';
-            } else if (val === 'gmail465') {
+            } else if (preset.value === 'gmail465') {
                 host.value = 'smtp.gmail.com'; port.value = '465'; tls.value = 'IMPLICIT_TLS';
-            } else if (val === 'mock2525') {
+            } else if (preset.value === 'mock2525') {
                 host.value = '127.0.0.1'; port.value = '2525'; tls.value = 'PLAIN';
             }
-        }
+        });
 
         let flashTimer;
 
@@ -201,8 +239,8 @@
             }
         }
 
-        // Event delegation: the queue table is replaced by the auto-refresh below,
-        // so listeners must live on a stable ancestor.
+        // The queue panel is replaced by the refresh below, so the listener lives on
+        // a stable ancestor and delegates by attribute.
         document.addEventListener('click', (event) => {
             const target = event.target instanceof Element
                 ? event.target.closest('[data-retry-job]')
@@ -213,7 +251,7 @@
         });
 
         // Refresh metrics and queue rows without touching the compose form. The
-        // server-rendered HTML is reused instead of re-implementing escaping in JS.
+        // server-rendered HTML is reused so escaping stays in one place.
         async function refreshQueue() {
             if (document.hidden) return;
             try {

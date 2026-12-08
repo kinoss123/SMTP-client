@@ -1,0 +1,229 @@
+<!-- Static preview of templates/job_detail.html rendered with sample data. The live page is produced by crates/web-server (Askama); this file is not used at runtime. -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Job · Báo cáo đồ án Distributed Systems</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <h1>Distributed SMTP Client</h1>
+            <p>Job inspector</p>
+        </div>
+        <div class="topbar-actions">
+            <a class="btn" href="/jobs/8f2c1a94-dashboard-demo">Refresh</a>
+            <a class="btn" href="/">Back to queue</a>
+        </div>
+    </header>
+
+    <main class="container">
+        <p class="flash" role="note">Static preview · sample data · the API is not running on this page.</p>
+
+        <section class="job-head">
+            <div>
+                <div class="eyebrow">Job 8f2c1a94-dashboard-demo</div>
+                <h1 class="job-subject">Báo cáo đồ án Distributed Systems</h1>
+                <p class="job-line">
+                    From <strong>me@gmail.com</strong> to
+                    <span class="mono">smtp.gmail.com:587</span>
+                    · STARTTLS
+                </p>
+            </div>
+            <span class="status status-DELIVERED"><span class="dot" aria-hidden="true"></span>DELIVERED</span>
+        </section>
+
+        <section class="meta-grid" aria-label="Job metadata">
+            <div class="meta-item">
+                <span class="meta-label">Message-ID</span>
+                <span class="meta-value">&lt;3f7c9a01-4b2e-4c8d-9f10-a1b2c3d4e5f6@gmail.com&gt;</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">Envelope sender</span>
+                <span class="meta-value">me@gmail.com</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">Target</span>
+                <span class="meta-value">smtp.gmail.com:587</span>
+            </div>
+            <div class="meta-item">
+                <span class="meta-label">TLS mode</span>
+                <span class="meta-value">STARTTLS</span>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Recipients</h2>
+                <span class="panel-note">3</span>
+            </div>
+            <div class="panel-body">
+                <ul class="chips">
+                    
+                        <li class="chip">
+                            <span class="chip-type">TO</span>
+                            <span class="mono">you@example.com</span>
+                            <span class="chip-status chip-status-DELIVERED">DELIVERED</span>
+                        </li>
+                    
+                        <li class="chip">
+                            <span class="chip-type">CC</span>
+                            <span class="mono">team@example.com</span>
+                            <span class="chip-status chip-status-DELIVERED">DELIVERED</span>
+                        </li>
+                    
+                        <li class="chip">
+                            <span class="chip-type">BCC</span>
+                            <span class="mono">hidden@example.com</span>
+                            <span class="chip-status chip-status-DELIVERED">DELIVERED</span>
+                        </li>
+                    
+                </ul>
+                
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Delivery attempts</h2>
+                <span class="panel-note">2</span>
+            </div>
+            
+                <div class="table-wrap">
+                    <table class="table">
+                        <caption class="sr-only">Delivery attempts with worker, outcome and SMTP reply</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="col-attempt num">#</th>
+                                <th scope="col" class="col-worker">Worker</th>
+                                <th scope="col" class="col-outcome">Outcome</th>
+                                <th scope="col" class="col-code num">Code</th>
+                                <th scope="col">Detail</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            
+                            <tr>
+                                <td class="num">1</td>
+                                <td><span class="mono">worker-1</span></td>
+                                <td><span class="status status-TRANSIENT_ERROR"><span class="dot" aria-hidden="true"></span>TRANSIENT_ERROR</span></td>
+                                <td class="num">451</td>
+                                <td><span class="detail-error">Transient SMTP error (451): 4.3.0 Temporary system problem</span></td>
+                            </tr>
+                            
+                            <tr>
+                                <td class="num">2</td>
+                                <td><span class="mono">worker-2</span></td>
+                                <td><span class="status status-DELIVERED"><span class="dot" aria-hidden="true"></span>DELIVERED</span></td>
+                                <td class="num">250</td>
+                                <td><span class="text-muted">OK</span></td>
+                            </tr>
+                            
+                        </tbody>
+                    </table>
+                </div>
+            
+        </section>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>SMTP transcript</h2>
+                
+                    <span class="panel-note">2 sessions · credentials redacted</span>
+                
+            </div>
+            
+                <div class="terminal">
+                    
+                        
+                            <div class="term-session">Session 1</div>
+                        
+                        
+                            <div class="term-line dir-SYSTEM">
+                                <span class="term-dir">SYSTEM</span>
+                                <span class="term-text">TCP connected to smtp.gmail.com:587 (mode=STARTTLS)</span>
+                            </div>
+                        
+                            <div class="term-line dir-SERVER">
+                                <span class="term-dir">SERVER</span>
+                                <span class="term-text">220 smtp.gmail.com ESMTP</span>
+                            </div>
+                        
+                            <div class="term-line dir-CLIENT">
+                                <span class="term-dir">CLIENT</span>
+                                <span class="term-text">EHLO smtp-client.local</span>
+                            </div>
+                        
+                            <div class="term-line dir-SERVER">
+                                <span class="term-dir">SERVER</span>
+                                <span class="term-text">250-smtp.gmail.com at your service</span>
+                            </div>
+                        
+                            <div class="term-line dir-CLIENT">
+                                <span class="term-dir">CLIENT</span>
+                                <span class="term-text">AUTH PLAIN [REDACTED]</span>
+                            </div>
+                        
+                            <div class="term-line dir-SERVER">
+                                <span class="term-dir">SERVER</span>
+                                <span class="term-text">235 2.7.0 Accepted</span>
+                            </div>
+                        
+                            <div class="term-line dir-CLIENT">
+                                <span class="term-dir">CLIENT</span>
+                                <span class="term-text">MAIL FROM:&lt;me@gmail.com&gt;</span>
+                            </div>
+                        
+                            <div class="term-line dir-SERVER">
+                                <span class="term-dir">SERVER</span>
+                                <span class="term-text">451 4.3.0 Temporary system problem; retry</span>
+                            </div>
+                        
+                    
+                        
+                            <div class="term-session">Session 2</div>
+                        
+                        
+                            <div class="term-line dir-SYSTEM">
+                                <span class="term-dir">SYSTEM</span>
+                                <span class="term-text">TCP connected to smtp.gmail.com:587 (mode=STARTTLS)</span>
+                            </div>
+                        
+                            <div class="term-line dir-SERVER">
+                                <span class="term-dir">SERVER</span>
+                                <span class="term-text">220 smtp.gmail.com ESMTP</span>
+                            </div>
+                        
+                            <div class="term-line dir-CLIENT">
+                                <span class="term-dir">CLIENT</span>
+                                <span class="term-text">MAIL FROM:&lt;me@gmail.com&gt;</span>
+                            </div>
+                        
+                            <div class="term-line dir-SERVER">
+                                <span class="term-dir">SERVER</span>
+                                <span class="term-text">250 2.1.0 OK</span>
+                            </div>
+                        
+                            <div class="term-line dir-CLIENT">
+                                <span class="term-dir">CLIENT</span>
+                                <span class="term-text">DATA</span>
+                            </div>
+                        
+                            <div class="term-line dir-SERVER">
+                                <span class="term-dir">SERVER</span>
+                                <span class="term-text">250 2.0.0 OK  1701234567 abc123 - gsmtp</span>
+                            </div>
+                        
+                    
+                </div>
+            
+        </section>
+
+        <p class="footer">Queue state and transcripts come from SQLite WAL; delivery runs in worker nodes.</p>
+    </main>
+</body>
+</html>

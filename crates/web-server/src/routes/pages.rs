@@ -103,15 +103,14 @@ fn render<T: Template>(tmpl: T, what: &str) -> Response {
 /// dashboard (which is what `unwrap_or_default()` used to do).
 fn page_error(what: &str, error: impl std::fmt::Display) -> Response {
     error!(error = %error, "Failed to load {what}");
-    (
+    crate::text_response(
         StatusCode::INTERNAL_SERVER_ERROR,
         format!("Cannot render {what}: {error}"),
     )
-        .into_response()
 }
 
 fn not_found(id: &str) -> Response {
-    (StatusCode::NOT_FOUND, format!("Job '{id}' not found")).into_response()
+    crate::text_response(StatusCode::NOT_FOUND, format!("Job '{id}' not found"))
 }
 
 /// Splits transcripts of several attempts (which are concatenated by the store and

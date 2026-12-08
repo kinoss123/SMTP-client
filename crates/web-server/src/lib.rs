@@ -60,11 +60,10 @@ pub fn build_router(state: AppState) -> Router {
             move |req: Request, next: Next| async move {
                 match tokio::time::timeout(request_timeout, next.run(req)).await {
                     Ok(response) => response,
-                    Err(_) => (
+                    Err(_) => text_response(
                         StatusCode::REQUEST_TIMEOUT,
                         "Request timed out while reading or processing the request",
-                    )
-                        .into_response(),
+                    ),
                 }
             },
         ))
@@ -89,7 +88,10 @@ pub fn build_router(state: AppState) -> Router {
                 } else {
                     (
                         StatusCode::UNAUTHORIZED,
-                        [(header::WWW_AUTHENTICATE, "Basic realm=\"smtp-web\"")],
+                        [
+                            (header::WWW_AUTHENTICATE, "Basic realm=\"smtp-web\""),
+                            (header::CONTENT_TYPE, "text/plain; charset=utf-8"),
+                        ],
                         "Authentication required",
                     )
                         .into_response()
@@ -132,7 +134,7 @@ async fn same_origin_only(req: Request, next: Next) -> Response {
                 && (origin == format!("http://{host}") || origin == format!("https://{host}"));
 
             if !allowed {
-                return (StatusCode::FORBIDDEN, "Cross-origin request rejected").into_response();
+                return text_response(StatusCode::FORBIDDEN, "Cross-origin request rejected");
             }
         }
     }
@@ -149,6 +151,17 @@ pub fn env_flag(name: &str) -> bool {
             )
         })
         .unwrap_or(false)
+}
+
+/// Plain-text response with an explicit UTF-8 charset, so error messages that quote
+/// user input (subjects, addresses) are never decoded with a legacy charset.
+pub(crate) fn text_response(status: StatusCode, body: impl Into<String>) -> Response {
+    (
+        status,
+        [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        body.into(),
+    )
+        .into_response()
 }
 
 pub fn env_u64(name: &str, default: u64) -> u64 {
