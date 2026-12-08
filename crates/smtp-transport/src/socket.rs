@@ -479,6 +479,61 @@ mod tests {
         server.await.expect("server task");
     }
 
+    #[tokio::test]
+    async fn closes_connection_after_failed_tls_handshake() {
+        let (listener, port) = start_server().await;
+        let server = tokio::spawn(async move {
+            let (socket, _) = listener.accept().await.expect("accept client");
+            let mut reader = BufReader::new(socket);
+            let mut command = String::new();
+            reader.read_line(&mut command).await.expect("read command");
+            reader
+                .get_mut()
+                .write_all(b"220 Ready to start TLS\r\n")
+                .await
+                .expect("write reply");
+            // Let the client consume the reply before the fake record arrives,
+            // so the bytes are not read ahead into the client's buffer.
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            reader
+                .get_mut()
+                .write_all(b"this is not a TLS record\r\n")
+                .await
+                .expect("write garbage");
+            command
+        });
+
+        let mut transport =
+            TcpSmtpTransport::connect("127.0.0.1", port, TlsMode::Plain, Duration::from_secs(2))
+                .await
+                .expect("connect");
+        transport
+            .send_command("STARTTLS", "STARTTLS", Duration::from_secs(2))
+            .await
+            .expect("send STARTTLS");
+        let reply = transport
+            .read_reply("STARTTLS", Duration::from_secs(2))
+            .await
+            .expect("read reply");
+        assert_eq!(reply.code, 220);
+
+        let handshake_error = transport
+            .upgrade_to_tls("example.com", Duration::from_secs(5))
+            .await
+            .expect_err("handshake against a non-TLS peer must fail");
+        assert!(matches!(
+            handshake_error,
+            TransportError::TlsFailed(_) | TransportError::Timeout { .. }
+        ));
+
+        let error = transport
+            .send_command("NOOP", "NOOP", Duration::from_secs(1))
+            .await
+            .expect_err("transport must be closed after a failed upgrade");
+        assert!(matches!(error, TransportError::ConnectionClosed));
+        assert_eq!(server.await.expect("server task"), "STARTTLS\r\n");
+    }
+
     #[test]
     fn builds_tls_server_name_from_ipv4_literal() {
         assert!(matches!(
