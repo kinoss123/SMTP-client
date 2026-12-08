@@ -19,7 +19,7 @@ fn bad_request(message: impl Into<String>) -> WebError {
 fn internal_error(error: impl std::fmt::Display) -> Response {
     (
         StatusCode::INTERNAL_SERVER_ERROR,
-        json!({ "error": error.to_string() }),
+        Json(json!({ "error": error.to_string() })),
     )
         .into_response()
 }
@@ -28,7 +28,7 @@ fn queue_error(error: QueueError) -> Response {
     match error {
         QueueError::NotFound(id) => (
             StatusCode::NOT_FOUND,
-            json!({ "error": format!("job not found: {id}") }),
+            Json(json!({ "error": format!("job not found: {id}") })),
         )
             .into_response(),
         other => internal_error(other),
@@ -484,7 +484,7 @@ mod tests {
 
     #[test]
     fn summaries_do_not_leak_the_payload() {
-        use common::{RecipientInput, RecipientType};
+        use common::{JobRecipient, RecipientType};
 
         let job = MailJob {
             job_id: "job-1".into(),
@@ -504,9 +504,14 @@ mod tests {
             last_error: None,
             created_at: chrono::Utc::now(),
             updated_at: chrono::Utc::now(),
-            recipients: vec![RecipientInput {
-                address: "you@example.com".into(),
+            recipients: vec![JobRecipient {
+                id: 1,
+                job_id: "job-1".into(),
+                recipient_address: "you@example.com".into(),
                 recipient_type: RecipientType::To,
+                delivery_status: "PENDING".into(),
+                last_smtp_code: None,
+                last_smtp_message: None,
             }],
         };
 
