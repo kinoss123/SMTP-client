@@ -1,0 +1,10 @@
+[package]
+name = "composer"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+base64.workspace = true
+chrono.workspace = true
+common.workspace = true
+uuid.workspace = true

@@ -1,0 +1,11 @@
+[package]
+name = "smtp-client"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+base64.workspace = true
+common.workspace = true
+smtp-transport.workspace = true
+tokio.workspace = true
