@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use thiserror::Error;
 
 /// Errors originating from RFC 5321/5322 validation & MIME composition (TV2).
@@ -32,11 +34,18 @@ pub enum TransportError {
     #[error("TLS handshake/upgrade failed: {0}")]
     TlsFailed(String),
 
-    #[error("Per-command timeout expired during '{stage}' after {timeout_secs}s")]
-    Timeout { stage: String, timeout_secs: u64 },
+    #[error("Per-command timeout expired during '{stage}' after {timeout:?}")]
+    Timeout { stage: String, timeout: Duration },
 
     #[error("Connection closed or reset unexpectedly during '{stage}'")]
     ConnectionDropped { stage: String },
+
+    /// The transport reached a state in which no further bytes can be exchanged.
+    ///
+    /// A failed TLS handshake leaves the socket unusable, so the transport
+    /// reports this error until the caller reconnects.
+    #[error("SMTP connection is closed")]
+    ConnectionClosed,
 
     #[error("Protocol framing error: {0}")]
     ProtocolError(String),
