@@ -1,0 +1,54 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/common",
+    "crates/composer",
+    "crates/smtp-transport",
+    "crates/smtp-client",
+    "crates/queue-store",
+    "crates/worker",
+    "crates/mock-smtp",
+    "crates/web-server",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[workspace.dependencies]
+# Internal crates
+common = { path = "crates/common" }
+composer = { path = "crates/composer" }
+smtp-transport = { path = "crates/smtp-transport" }
+smtp-client = { path = "crates/smtp-client" }
+queue-store = { path = "crates/queue-store" }
+
+# Async runtime & raw sockets
+tokio = { version = "1", features = ["full"] }
+async-trait = "0.1"
+
+# Pure Rust TLS (ring avoids CMake/NASM build requirements on Windows)
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "0.26"
+
+# SQLite WAL persistent queue & state store
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "chrono", "uuid"] }
+
+# Web API & 100% Rust HTML templates
+axum = { version = "0.7", features = ["multipart"] }
+tower-http = { version = "0.5", features = ["fs", "trace", "cors"] }
+askama = "0.12"
+
+# Serialization, encoding, IDs, time, errors, logging
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+base64 = "0.22"
+thiserror = "2"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+dotenvy = "0.15"
+rand = "0.8"

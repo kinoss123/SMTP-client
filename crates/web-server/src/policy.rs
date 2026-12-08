@@ -41,33 +41,15 @@ pub struct SubmissionPolicy {
 }
 
 impl SubmissionPolicy {
-    /// Policy with the safety flags off. Used by tests and by [`Self::from_env`].
-    pub fn new(
-        default_host: impl Into<String>,
-        default_port: u16,
-        default_tls: TlsMode,
-        account: impl Into<String>,
-    ) -> Self {
-        Self {
-            default_host: default_host.into(),
-            default_port,
-            default_tls,
-            allow_target_override: false,
-            account: account.into().trim().to_string(),
-            allow_arbitrary_from: false,
-        }
-    }
-
     pub fn from_env(config: &AppConfig) -> Self {
-        let mut policy = Self::new(
-            config.smtp.host.clone(),
-            config.smtp.port,
-            config.smtp.tls_mode,
-            config.smtp.username.clone(),
-        );
-        policy.allow_target_override = env_flag("WEB_ALLOW_TARGET_OVERRIDE");
-        policy.allow_arbitrary_from = env_flag("WEB_ALLOW_ARBITRARY_FROM");
-        policy
+        Self {
+            default_host: config.smtp.host.clone(),
+            default_port: config.smtp.port,
+            default_tls: config.smtp.tls_mode,
+            allow_target_override: env_flag("WEB_ALLOW_TARGET_OVERRIDE"),
+            account: config.smtp.username.trim().to_string(),
+            allow_arbitrary_from: env_flag("WEB_ALLOW_ARBITRARY_FROM"),
+        }
     }
 
     /// Validates a per-request target override and resolves it against the defaults.

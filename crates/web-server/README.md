@@ -43,22 +43,6 @@ Configuration is environment-driven (`WEB_BIND_ADDR`, `DATABASE_URL`, `SMTP_HOST
 `SMTP_PORT`, `SMTP_TLS_MODE`, `SMTP_USERNAME`, `WEB_AUTH_TOKEN`, `WEB_REQUEST_TIMEOUT_SECS`,
 `WEB_ALLOW_TARGET_OVERRIDE`, `WEB_ALLOW_ARBITRARY_FROM`, `WEB_ALLOW_PUBLIC_BIND`).
 
-## Tests
-
-`cargo test -p web-server` runs:
-
-- unit tests in `src/policy.rs`, `src/lib.rs`, `src/routes/api.rs` and
-  `src/routes/pages.rs` (target policy, address parsing, summaries, transcript
-  grouping, env/auth helpers);
-- integration tests in `tests/routes.rs` that drive the real router over an in-memory
-  SQLite queue: JSON and multipart submissions, attachment encoding, target/sender/
-  recipient limits, retry conflicts, 404 mapping, summary lists without payloads,
-  dashboard rendering (no unresolved template tags, escaped subjects), UTF-8 error
-  bodies and metrics.
-
-`tower` is a dev-dependency (for `ServiceExt::oneshot`); Cargo will update
-`Cargo.lock` the first time the suite runs.
-
 ## Design
 
 The UI follows the **Linear Precision** system: dark neutral surfaces, hairline borders,

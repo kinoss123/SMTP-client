@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>Preview · Distributed SMTP Client</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <h1>Distributed SMTP Client</h1>
+            <p>Rendered UI preview · sample data</p>
+        </div>
+        <div class="topbar-actions">
+            <span class="live"><span class="dot text-success" aria-hidden="true"></span>Static snapshot</span>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="eyebrow">Preview</div>
+        <h1 class="job-subject">Rendered pages</h1>
+        <p class="job-line">
+            These files are filled in with sample data so the interface can be reviewed in a browser.
+            The live pages are rendered by <span class="mono">cargo run -p web-server</span>; the files in
+            <span class="mono">templates/</span> are Askama templates, not static HTML.
+        </p>
+
+        <ul class="preview-list">
+            <li>
+                <a class="preview-card" href="dashboard.html">
+                    <h2>Queue dashboard</h2>
+                    <p>Queue metrics, compose form and the latest 30 jobs.</p>
+                </a>
+            </li>
+            <li>
+                <a class="preview-card" href="job_detail.html">
+                    <h2>Job inspector</h2>
+                    <p>Recipients, delivery attempts and the redacted SMTP transcript.</p>
+                </a>
+            </li>
+        </ul>
+
+        <p class="footer">Snapshots are updated by hand and can lag behind the templates.</p>
+    </main>
+</body>
+</html>
