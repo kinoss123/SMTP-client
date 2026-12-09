@@ -1,6 +1,5 @@
 use common::SmtpReply;
 
-/// Negotiated ESMTP service extensions parsed from an `EHLO` response (RFC 5321 §2.2).
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct ServerCapabilities {
     pub supports_starttls: bool,
@@ -12,7 +11,6 @@ pub struct ServerCapabilities {
 }
 
 impl ServerCapabilities {
-    /// Parses multi-line `250` EHLO response lines (skipping the first greeting line).
     pub fn parse_ehlo(reply: &SmtpReply) -> Self {
         let mut caps = Self::default();
 

@@ -9,7 +9,6 @@ use crate::auth::{authenticate, classify_error_reply, map_transport_to_smtp};
 use crate::ehlo::ServerCapabilities;
 use crate::state_machine::SmtpState;
 
-/// Production Socket-based SMTP Client implementing `common::SmtpClient` (TV4).
 #[derive(Debug, Default, Clone)]
 pub struct SocketSmtpClient;
 
@@ -44,7 +43,6 @@ impl SmtpClient for SocketSmtpClient {
     }
 }
 
-/// Core RFC 5321 session driver over any `SmtpTransport` (live socket or mock transport).
 pub async fn deliver_with_transport<T: SmtpTransport>(
     transport: &mut T,
     config: &SmtpConfig,
@@ -74,14 +72,12 @@ async fn run_session<T: SmtpTransport>(
     let mut state = SmtpState::Disconnected;
     let timeouts = &config.timeouts;
 
-    // 1. Read initial 220 Greeting (RFC 5321 §3.1).
     let greeting = transport
         .read_reply("GREETING", timeouts.greeting)
         .await
         .map_err(map_transport_to_smtp)?;
 
     if greeting.code == 554 {
-        // RFC 5321 §3.1: server rejecting session with 554 still waits for QUIT.
         let _ = send_quit(transport, timeouts.command).await;
         return Err(SmtpError::Permanent {
             code: 554,
@@ -93,11 +89,9 @@ async fn run_session<T: SmtpTransport>(
     }
     state = state.transition(SmtpState::Connected, "220 Greeting")?;
 
-    // 2. Send EHLO (with HELO fallback per RFC 5321 §2.2.1).
     let mut caps = send_ehlo_or_helo(transport, &config.client_domain, timeouts.command).await?;
     state = state.transition(SmtpState::EhloDone, "EHLO")?;
 
-    // 3. Upgrade to TLS via STARTTLS when configured on Port 587 (RFC 3207).
     if config.tls_mode == TlsMode::StartTls && !transport.is_tls() {
         if !caps.supports_starttls {
             let _ = send_quit(transport, timeouts.command).await;
@@ -126,12 +120,10 @@ async fn run_session<T: SmtpTransport>(
             .map_err(map_transport_to_smtp)?;
         state = state.transition(SmtpState::TlsActive, "STARTTLS upgrade")?;
 
-        // RFC 3207 §4.2: discard old EHLO capabilities and re-issue EHLO over encrypted channel.
         caps = send_ehlo_or_helo(transport, &config.client_domain, timeouts.command).await?;
         state = state.transition(SmtpState::EhloDone, "EHLO post-TLS")?;
     }
 
-    // Check advertised SIZE limit if present (RFC 1870 / RFC 5321 §4.5.3.1.7).
     if let Some(max_size) = caps.max_size {
         if raw_payload.len() > max_size {
             let _ = send_quit(transport, timeouts.command).await;
@@ -145,13 +137,11 @@ async fn run_session<T: SmtpTransport>(
         }
     }
 
-    // 4. Authenticate if configured (RFC 4954).
     if config.auth_method != AuthMethod::None {
         authenticate(transport, config).await?;
         state = state.transition(SmtpState::Authenticated, "AUTH")?;
     }
 
-    // 5. Mail Transaction (RFC 5321 §3.3): MAIL FROM -> RCPT TO -> DATA.
     let mail_cmd = format!("MAIL FROM:<{envelope_from}>");
     transport
         .send_command(&mail_cmd, "MAIL FROM", timeouts.command)
@@ -202,7 +192,6 @@ async fn run_session<T: SmtpTransport>(
         return Err(classify_error_reply(code, msg));
     }
 
-    // 6. DATA initiation (`354`) & Dot-Stuffed Payload Streaming.
     transport
         .send_command("DATA", "DATA initiation", timeouts.data_init)
         .await
@@ -248,7 +237,6 @@ async fn run_session<T: SmtpTransport>(
     }
     state = state.transition(SmtpState::TxComplete, "DATA 250 OK")?;
 
-    // 7. Graceful termination via QUIT (RFC 5321 §3.8).
     let _ = send_quit(transport, timeouts.command).await;
     let _ = state.transition(SmtpState::Closed, "QUIT")?;
 
@@ -280,7 +268,6 @@ async fn send_ehlo_or_helo<T: SmtpTransport>(
         return Ok(ServerCapabilities::parse_ehlo(&reply));
     }
 
-    // Fallback to HELO if server doesn't support EHLO (500 or 502).
     if reply.code == 500 || reply.code == 502 {
         let helo_cmd = format!("HELO {client_domain}");
         transport
