@@ -4,7 +4,6 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
 use common::{AuthMethod, SmtpConfig, SmtpError, SmtpTransport, TransportError};
 
-/// Performs SMTP Authentication per RFC 4954 (`PLAIN`, `LOGIN`, or `XOAUTH2`).
 pub async fn authenticate<T: SmtpTransport>(
     transport: &mut T,
     config: &SmtpConfig,
@@ -115,7 +114,6 @@ async fn auth_xoauth2<T: SmtpTransport>(
     access_token: &str,
     cmd_timeout: Duration,
 ) -> Result<(), SmtpError> {
-    // Google XOAUTH2 format: base64("user=" + user + "\x01auth=Bearer " + token + "\x01\x01")
     let raw = format!("user={username}\x01auth=Bearer {access_token}\x01\x01");
     let encoded = BASE64.encode(raw.as_bytes());
     let cmd = format!("AUTH XOAUTH2 {encoded}");
@@ -147,7 +145,6 @@ pub(crate) fn classify_error_reply(code: u16, message: String) -> SmtpError {
 
 pub(crate) fn map_transport_to_smtp(err: TransportError) -> SmtpError {
     match err {
-        // RFC 5321 Section 3.8: treat unexpected connection drop as 451 transient error.
         TransportError::ConnectionDropped { stage } => SmtpError::Transient {
             code: 451,
             message: format!("Connection dropped unexpectedly during '{stage}' (RFC 5321 §3.8 -> 451)"),

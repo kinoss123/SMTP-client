@@ -1,7 +1,6 @@
 use common::SmtpError;
 use std::fmt;
 
-/// Finite State Machine states for an RFC 5321 SMTP client session (TV4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SmtpState {
     Disconnected,
