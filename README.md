@@ -136,6 +136,8 @@ Set `BACKOFF_BASE_SECS=2 BACKOFF_JITTER_SECS=0 MAX_RETRY_ATTEMPTS=3` on the work
 cp .env.example .env
 ```
 
+`./setup.sh` performs this step interactively: pick "Gmail", enter the address and App Password, and it writes `.env` with mode 600 (backing up the previous one) before offering to start the stack.
+
 Edit `.env`: set `SMTP_USERNAME` to your Gmail address and `SMTP_PASSWORD` to the App Password. Keep `SMTP_HOST=smtp.gmail.com` with either `SMTP_PORT=587` + `SMTP_TLS_MODE=STARTTLS` or `SMTP_PORT=465` + `SMTP_TLS_MODE=IMPLICIT_TLS`. Then:
 
 ```bash
@@ -151,7 +153,7 @@ The `From` address must be the same as `SMTP_USERNAME`. In the job inspector you
 docker compose up --build
 ```
 
-This starts the web server (`http://127.0.0.1:8080`), one worker and the mock server (`127.0.0.1:2525`) with a shared SQLite volume.
+This starts the web server (`http://127.0.0.1:8080`), one worker and the mock server (`127.0.0.1:2525`) with a shared SQLite volume. `./setup.sh` writes `.env` for the mock, Gmail or another SMTP server and offers to run this command.
 
 - Without a `.env` file, jobs go to the bundled mock server. In the form, keep the "Current default" target: inside Docker the mock is reached as host `mock`, so the "Local mock" preset (`127.0.0.1`) does not work.
 - With a `.env` file, its `SMTP_*` values are used, so it must contain real Gmail credentials.
