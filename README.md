@@ -10,6 +10,7 @@ A **Distributed Systems** course project implementing an **[RFC 5321](https://da
 | :--- | :--- |
 | [PROPOSAL.md](./PROPOSAL.md) | Project proposal, problem statement, RFC 5321 & Gmail SMTP research |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Distributed system architecture, 4-layer socket engine, FSM, timeout/reply matrix, ER schema |
+| [crates/web-server/README.md](./crates/web-server/README.md) | Web server layout, routes and UI notes |
 
 ---
 
@@ -34,11 +35,13 @@ A **Distributed Systems** course project implementing an **[RFC 5321](https://da
 
 ## Tech Stack (100% Rust)
 
-- **Runtime & Networking:** `tokio`, `tokio-rustls`, `rustls`, `webpki-roots`
-- **Storage & Queue:** `sqlx` (SQLite WAL)
-- **Web API & UI:** `axum`, `askama`, `tower-http`
-- **Utilities:** `serde`, `serde_json`, `uuid`, `chrono`, `base64`, `thiserror`, `tracing`, `dotenvy`, `rand`
-
+| Area | Crates |
+| :--- | :--- |
+| Async runtime and sockets | `tokio` |
+| TLS | `rustls`, `tokio-rustls`, `webpki-roots` |
+| Queue and state | `sqlx` (SQLite, WAL) |
+| Web | `axum`, `askama`, `tower-http` |
+| Utilities | `serde`, `serde_json`, `uuid`, `chrono`, `base64`, `thiserror`, `tracing`, `dotenvy`, `rand` |
 ---
 
 ## Workspace Structure (Cargo Crates)
