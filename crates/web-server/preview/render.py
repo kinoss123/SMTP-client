@@ -145,7 +145,7 @@ def run(template, out_file, env, banner):
     tokens = [t for t in TOKEN.split(source) if t]
     nodes, _, _ = parse(tokens, 0, set())
     body = render(nodes, env)
-    body = body.replace('href="/static/style.css"', 'href="style.css"')
+    body = body.replace('href="/static/style.css"', 'href="../static/style.css"')
     body = re.sub(r"<script>.*?</script>", "", body, flags=re.S)
     notice = (
         '<p class="flash" role="note">Static preview · sample data · the API is not running '
@@ -301,7 +301,3 @@ if __name__ == "__main__":
         "Static preview of templates/job_detail.html rendered with sample data. "
         "The live page is produced by crates/web-server (Askama); this file is not used at runtime.",
     )
-
-    import shutil
-    shutil.copyfile(f"{base}/static/style.css", f"{out}/style.css")
-    print("copied style.css")
