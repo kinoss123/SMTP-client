@@ -2,6 +2,8 @@ use std::time::Duration;
 
 use rand::Rng;
 
+/// Computes Exponential Backoff with uniform Jitter:
+/// `T_delay(k) = min(T_max, T_base * 2^(k - 1)) + Uniform(0, J_max)`
 pub fn compute_next_retry_delay(
     attempt_number: i64,
     base_secs: u64,

@@ -15,12 +15,15 @@ use crate::queries;
 
 const INIT_SQL: &str = include_str!("../migrations/001_init.sql");
 
+/// SQLite WAL Persistent Queue & State Store (TV5).
 #[derive(Clone)]
 pub struct SqliteQueueStore {
     pool: SqlitePool,
 }
 
 impl SqliteQueueStore {
+    /// Connects to SQLite (enabling WAL mode + 5s busy timeout for multi-worker concurrency)
+    /// and initializes all 4 tables automatically.
     pub async fn connect(database_url: &str) -> Result<Self, QueueError> {
         let opts = SqliteConnectOptions::from_str(database_url)
             .map_err(|e| QueueError::Database(e.to_string()))?
@@ -58,17 +61,16 @@ impl SqliteQueueStore {
               outcome, smtp_reply_code, error_detail, started_at, finished_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
-    
+        .bind(&attempt.attempt_id)
+        .bind(&attempt.job_id)
         .bind(attempt.attempt_number)
         .bind(&attempt.worker_id)
         .bind(&attempt.target_host)
-        .bind(&attempt.attempt_id)
-        .bind(&attempt.job_id)
         .bind(attempt.target_port as i64)
-        .bind(attempt.smtp_reply_code)
-        .bind(&attempt.error_detail)
         .bind(&attempt.tls_mode)
         .bind(&attempt.outcome)
+        .bind(attempt.smtp_reply_code)
+        .bind(&attempt.error_detail)
         .bind(attempt.started_at.to_rfc3339())
         .bind(attempt.finished_at.to_rfc3339())
         .execute(&mut **tx)
@@ -171,6 +173,7 @@ impl QueueStore for SqliteQueueStore {
             .await
             .map_err(|e| QueueError::Database(e.to_string()))?;
 
+        // Pick oldest eligible QUEUED or due RETRY_SCHEDULED job.
         let candidate = sqlx::query(
             "SELECT job_id FROM mail_jobs
              WHERE status IN ('QUEUED', 'RETRY_SCHEDULED')
@@ -189,6 +192,7 @@ impl QueueStore for SqliteQueueStore {
         };
         let job_id: String = row.get("job_id");
 
+        // Atomic conditional update to prevent double-claiming across workers.
         let res = sqlx::query(
             "UPDATE mail_jobs
              SET status = 'CLAIMED',
@@ -489,6 +493,7 @@ mod tests {
             .await
             .unwrap();
 
+        // Claim with 0s lease so it immediately expires.
         let claimed = store
             .claim_next_job("crashed-worker", Duration::from_secs(0))
             .await
