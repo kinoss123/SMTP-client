@@ -27,6 +27,8 @@ struct JobDetailTemplate {
     attempts: Vec<DeliveryAttempt>,
     transcript_sessions: Vec<TranscriptSession>,
     multi_session: bool,
+    /// Stops the page from polling once the job cannot change any more.
+    terminal: bool,
 }
 
 /// One SMTP session (one delivery attempt) worth of transcript lines.
@@ -76,6 +78,7 @@ pub async fn job_detail(State(state): State<AppState>, Path(id): Path<String>) -
     let multi_session = transcript_sessions.len() > 1;
 
     let tmpl = JobDetailTemplate {
+        terminal: job.status.is_terminal(),
         job,
         attempts,
         transcript_sessions,

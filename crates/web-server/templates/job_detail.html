@@ -31,7 +31,7 @@
                     · {{ job.tls_mode.as_str() }}
                 </p>
             </div>
-            <span class="status status-{{ job.status.as_str() }}"><span class="dot" aria-hidden="true"></span>{{ job.status.as_str() }}</span>
+            <span id="job-status" data-terminal="{% if terminal %}true{% else %}false{% endif %}" class="status status-{{ job.status.as_str() }}"><span class="dot" aria-hidden="true"></span>{{ job.status.as_str() }}</span>
         </section>
 
         <section class="meta-grid" aria-label="Job metadata">
@@ -53,7 +53,7 @@
             </div>
         </section>
 
-        <section class="panel">
+        <section class="panel" id="recipients-panel">
             <div class="panel-head">
                 <h2>Recipients</h2>
                 <span class="panel-note">{{ job.recipients.len() }}</span>
@@ -74,7 +74,7 @@
             </div>
         </section>
 
-        <section class="panel">
+        <section class="panel" id="attempts-panel">
             <div class="panel-head">
                 <h2>Delivery attempts</h2>
                 <span class="panel-note">{{ attempts.len() }}</span>
@@ -110,7 +110,7 @@
             {% endif %}
         </section>
 
-        <section class="panel">
+        <section class="panel" id="transcript-panel">
             <div class="panel-head">
                 <h2>SMTP transcript</h2>
                 {% if self.multi_session %}
@@ -140,5 +140,42 @@
 
         <p class="footer">Queue state and transcripts come from SQLite WAL; delivery runs in worker nodes.</p>
     </main>
+    <script>
+        // Poll the same page while the job can still change, replacing only the
+        // panels that carry delivery state so the header and scroll stay put.
+        (() => {
+            const panels = ['job-status', 'recipients-panel', 'attempts-panel', 'transcript-panel'];
+            let timer;
+
+            async function refreshJob() {
+                if (document.hidden) return;
+                const status = document.getElementById('job-status');
+                if (status && status.dataset.terminal === 'true') return;
+                try {
+                    const res = await fetch(window.location.pathname, { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+                    for (const id of panels) {
+                        const fresh = doc.getElementById(id);
+                        const current = document.getElementById(id);
+                        if (fresh && current) {
+                            current.replaceWith(document.importNode(fresh, true));
+                        }
+                    }
+                    if (doc.getElementById('job-status')?.dataset.terminal === 'true') {
+                        window.clearInterval(timer);
+                    }
+                } catch (_) {
+                    // Transient network error: the next tick retries.
+                }
+            }
+
+            timer = window.setInterval(refreshJob, 2000);
+            const status = document.getElementById('job-status');
+            if (!status || status.dataset.terminal !== 'true') {
+                refreshJob();
+            }
+        })();
+    </script>
 </body>
 </html>

@@ -84,6 +84,11 @@ impl JobStatus {
             _ => JobStatus::Queued,
         }
     }
+
+    /// Returns true once no worker will pick the job up again.
+    pub fn is_terminal(&self) -> bool {
+        matches!(self, JobStatus::Delivered | JobStatus::DeadLetter)
+    }
 }
 
 /// Recipient type (Bcc is included in SMTP Envelope RCPT TO, but excluded from RFC 5322 headers).
@@ -297,4 +302,18 @@ pub struct QueueMetrics {
     pub delivered: i64,
     pub retry_scheduled: i64,
     pub dead_letter: i64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_delivered_and_dead_letter_are_terminal() {
+        assert!(JobStatus::Delivered.is_terminal());
+        assert!(JobStatus::DeadLetter.is_terminal());
+        assert!(!JobStatus::Queued.is_terminal());
+        assert!(!JobStatus::Claimed.is_terminal());
+        assert!(!JobStatus::RetryScheduled.is_terminal());
+    }
 }
