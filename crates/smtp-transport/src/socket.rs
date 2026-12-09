@@ -20,15 +20,8 @@ use tokio_rustls::TlsConnector;
 
 use crate::codec::read_smtp_reply;
 use crate::dot_stuffing::dot_stuff_payload;
-
-/// RFC 5321 §4.5.3.2.5 recommends transferring message content in blocks;
-/// 16 KiB keeps each write well below the 1000-octet line limit while bounding
-/// the memory held per write call.
 const DATA_CHUNK_SIZE: usize = 16 * 1024;
 
-/// Either the plaintext or the TLS session, erased behind one I/O surface.
-// The TLS variant is much larger, but exactly one instance exists per
-// connection, so an extra allocation and indirection buys nothing here.
 #[allow(clippy::large_enum_variant)]
 enum StreamState {
     Plain(BufReader<TcpStream>),
