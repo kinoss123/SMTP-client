@@ -3,7 +3,6 @@ use std::time::Duration;
 
 use crate::models::{AuthMethod, TlsMode};
 
-/// Per-command timeout configuration (RFC 5321 §4.5.3.2).
 #[derive(Debug, Clone)]
 pub struct TimeoutConfig {
     pub connect: Duration,
@@ -27,7 +26,6 @@ impl Default for TimeoutConfig {
     }
 }
 
-/// SMTP connection & authentication configuration.
 #[derive(Debug, Clone)]
 pub struct SmtpConfig {
     pub host: String,
@@ -57,7 +55,6 @@ impl Default for SmtpConfig {
     }
 }
 
-/// Distributed worker & retry configuration.
 #[derive(Debug, Clone)]
 pub struct WorkerConfig {
     pub worker_id: String,
@@ -85,7 +82,6 @@ impl Default for WorkerConfig {
     }
 }
 
-/// Full application configuration loaded from `.env` and environment variables.
 #[derive(Debug, Clone)]
 pub struct AppConfig {
     pub database_url: String,
