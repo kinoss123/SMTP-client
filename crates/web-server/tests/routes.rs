@@ -51,7 +51,7 @@ fn test_config() -> AppConfig {
 async fn test_app() -> Router {
     // Optional Basic auth is read from the process environment when the router is
     // built; remove it so the suite is deterministic.
-    let _ = std::env::remove_var("WEB_AUTH_TOKEN");
+    std::env::remove_var("WEB_AUTH_TOKEN");
 
     let store = SqliteQueueStore::connect("sqlite::memory:")
         .await
