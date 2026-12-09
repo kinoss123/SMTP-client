@@ -8,8 +8,8 @@ Open **`index.html`** in a browser. It links to the two rendered pages:
 What these are:
 
 - static snapshots of the Askama templates in `../templates/`, filled with sample data;
-- they link to `style.css`, a generated copy of `../static/style.css`, so the folder is
-  self-contained and works from `file://` or from a static server rooted here;
+- they link to `../static/style.css`, so the stylesheet keeps a single source of truth;
+  open `index.html` directly from disk, no server needed;
 - the `<script>` blocks (auto-refresh, retry) are removed, so they are not interactive.
 
 What these are **not**:
@@ -46,8 +46,6 @@ crate root:
 ```bash
 python3 preview/render.py . preview
 ```
-
-The script also copies `static/style.css` to `preview/style.css`.
 
 Update the sample data inside `render.py` when the template shapes change, and extend
 the parser if a new template construct is introduced. When in doubt, the running server
