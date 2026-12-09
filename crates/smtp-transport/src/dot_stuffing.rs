@@ -1,11 +1,3 @@
-/// Applies RFC 5321 §4.5.2 transparency (dot-stuffing) to message content:
-///
-/// 1. Normalizes line endings (`\r\n`, bare `\n`, bare `\r`) to strict `<CRLF>`.
-/// 2. Prepends an extra `.` to any line beginning with `.`.
-/// 3. Terminates the payload with `<CRLF>.<CRLF>`.
-///
-/// A payload that already ends with a line break does not gain an extra empty
-/// line before the terminator.
 pub fn dot_stuff_payload(raw_payload: &str) -> Vec<u8> {
     let lines = split_lines(raw_payload);
     if lines.is_empty() {
@@ -25,8 +17,6 @@ pub fn dot_stuff_payload(raw_payload: &str) -> Vec<u8> {
     stuffed.into_bytes()
 }
 
-/// Splits message content into lines, treating `\r\n`, bare `\n` and bare `\r`
-/// as line separators.
 fn split_lines(payload: &str) -> Vec<&str> {
     let bytes = payload.as_bytes();
     let mut lines = Vec::new();
@@ -80,22 +70,18 @@ mod tests {
 
         assert_eq!(stuffed_string(input), "Subject: hi\r\n\r\nBody\r\n.\r\n");
     }
-
     #[test]
     fn keeps_intentional_trailing_blank_line() {
         assert_eq!(stuffed_string("Body\r\n\r\n"), "Body\r\n\r\n.\r\n");
     }
-
     #[test]
     fn terminates_empty_payload_with_bare_terminator() {
         assert_eq!(stuffed_string(""), ".\r\n");
     }
-
     #[test]
     fn normalizes_mixed_line_endings() {
         assert_eq!(stuffed_string("a\rb\nc\r\nd"), "a\r\nb\r\nc\r\nd\r\n.\r\n");
     }
-
     #[test]
     fn dot_stuffs_line_that_consists_only_of_a_dot() {
         assert_eq!(stuffed_string(".\r\n"), "..\r\n.\r\n");
